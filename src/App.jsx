@@ -3,9 +3,10 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
-import { resolveStoreTenant } from './utils/domainResolver';
+import { resolveStoreTenant, isCustomDomain } from './utils/domainResolver';
 import ErrorBoundary from './components/ErrorBoundary';
 
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 const StorefrontHome = lazy(() => import('./pages/store/StorefrontHome'));
 const ProductDetail = lazy(() => import('./pages/store/ProductDetail'));
 const CheckoutPage = lazy(() => import('./pages/store/CheckoutPage'));
@@ -41,6 +42,7 @@ const ProtectedRoute = ({ children, requireSuperAdmin = false }) => {
 
 export default function App() {
   const [shopConfig, setShopConfig] = useState({ shopId: 'main-shop', shopName: 'Mahin Store' });
+  const isClientStoreDomain = Boolean(isCustomDomain());
 
   useEffect(() => {
     resolveStoreTenant().then((tenant) => {
@@ -56,13 +58,13 @@ export default function App() {
             <Toaster position="top-center" />
             <Suspense fallback={<Loader />}>
               <Routes>
-                {/* Public Storefront Routes */}
-                <Route path="/" element={<StorefrontHome shopConfig={shopConfig} />} />
+                {/* Root: Client Custom Domain -> E-Commerce Storefront | Platform Domain -> Glassmorphism Info Card */}
+                <Route path="/" element={isClientStoreDomain ? <StorefrontHome shopConfig={shopConfig} /> : <LandingPage />} />
                 <Route path="/product/:slug" element={<ProductDetail shopConfig={shopConfig} />} />
                 <Route path="/checkout" element={<CheckoutPage shopConfig={shopConfig} />} />
                 <Route path="/track-order" element={<TrackOrderPage shopConfig={shopConfig} />} />
 
-                {/* Login Routes */}
+                {/* Strict Login Routes ONLY */}
                 <Route path="/ecomerp" element={<Login />} />
                 <Route path="/mahinerp" element={<Login />} />
 

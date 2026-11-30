@@ -7,31 +7,52 @@ import { MdLock, MdEmail, MdStorefront, MdAdminPanelSettings } from 'react-icons
 const Login = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { login, currentUser, userProfile } = useAuth();
+  const { login, logout, currentUser, userProfile } = useAuth();
 
-  const isSuperAdminRoute = location.pathname.includes('mahinerp');
+  const isSuperAdminRoute = location.pathname === '/mahinerp';
+  const isClientAdminRoute = location.pathname === '/ecomerp';
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (currentUser && userProfile) {
-      if (userProfile.role === 'super_admin') {
+      if (isSuperAdminRoute && userProfile.role === 'super_admin') {
         navigate('/super-admin', { replace: true });
-      } else {
+      } else if (isClientAdminRoute && userProfile.role !== 'super_admin') {
         navigate('/admin', { replace: true });
       }
     }
-  }, [currentUser, userProfile, navigate]);
+  }, [currentUser, userProfile, isSuperAdminRoute, isClientAdminRoute, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isSuperAdminRoute && !isClientAdminRoute) {
+      toast.error('অবৈধ লগইন লিংক!');
+      return;
+    }
+
     setLoading(true);
     try {
       const cred = await login(email.trim(), password);
-      const isSuper = SUPER_ADMIN_EMAILS.includes((cred.user?.email || '').toLowerCase());
+      const emailLower = (cred.user?.email || '').toLowerCase();
+      const isSuper = SUPER_ADMIN_EMAILS.includes(emailLower);
+
+      if (isSuperAdminRoute && !isSuper) {
+        await logout();
+        toast.error('এই লিংক (/mahinerp) শুধুমাত্র সুপার এডমিনের জন্য!');
+        return;
+      }
+
+      if (isClientAdminRoute && isSuper) {
+        await logout();
+        toast.error('সুপার এডমিন লগইনের জন্য /mahinerp ব্যবহার করুন!');
+        return;
+      }
+
       toast.success('লগইন সফল হয়েছে!');
-      navigate(isSuper ? '/super-admin' : '/admin', { replace: true });
+      navigate(isSuperAdminRoute ? '/super-admin' : '/admin', { replace: true });
     } catch (err) {
       console.error('Login error:', err);
       toast.error('ইমেইল বা পাসওয়ার্ড সঠিক নয়');
@@ -96,7 +117,7 @@ const Login = () => {
         </form>
 
         <div style={{ textAlign: 'center', marginTop: '16px', fontSize: '12px' }}>
-          <Link to="/" style={{ color: '#2563eb', fontWeight: '700' }}>← স্টোরফ্রন্টে ফিরে যান</Link>
+          <Link to="/" style={{ color: '#2563eb', fontWeight: '700' }}>← হোমপেজে ফিরে যান</Link>
         </div>
       </div>
     </div>

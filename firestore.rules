@@ -60,7 +60,7 @@ service cloud.firestore {
 
     // Platform Super Admin Configs
     match /platform/{document=**} {
-      allow read: if document == 'cloudinary' || isSignedIn();
+      allow read: if document == 'cloudinary' || document == 'landing' || isSignedIn();
       allow write: if isSignedIn();
     }
 

@@ -24,6 +24,11 @@ const SuperAdminDashboard = () => {
   const [smsApiKey, setSmsApiKey] = useState('');
   const [smsSenderId, setSmsSenderId] = useState('');
 
+  // Platform Landing Card Info
+  const [landingPhone, setLandingPhone] = useState('+880 1700-000000');
+  const [landingEmail, setLandingEmail] = useState('mahin.webservice@gmail.com');
+  const [landingDetailsUrl, setLandingDetailsUrl] = useState('https://mahinpos.pages.dev');
+
   useEffect(() => {
     const unsub = onSnapshot(collection(defaultDb, 'shops'), (snap) => {
       setShops(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
@@ -39,6 +44,13 @@ const SuperAdminDashboard = () => {
         setSmsApiUrl(s.data().apiUrl || '');
         setSmsApiKey(s.data().apiKey || '');
         setSmsSenderId(s.data().senderId || '');
+      }
+    }).catch(() => {});
+    getDoc(doc(defaultDb, 'platform', 'landing')).then((s) => {
+      if (s.exists()) {
+        if (s.data().phone) setLandingPhone(s.data().phone);
+        if (s.data().email) setLandingEmail(s.data().email);
+        if (s.data().detailsUrl) setLandingDetailsUrl(s.data().detailsUrl);
       }
     }).catch(() => {});
     return () => unsub();
@@ -82,7 +94,12 @@ const SuperAdminDashboard = () => {
     try {
       await setDoc(doc(defaultDb, 'platform', 'cloudinary'), { cloudName: cloudName.trim(), uploadPreset: uploadPreset.trim() }, { merge: true });
       await setDoc(doc(defaultDb, 'platform', 'sms_gateway'), { apiUrl: smsApiUrl.trim(), apiKey: smsApiKey.trim(), senderId: smsSenderId.trim() }, { merge: true });
-      toast.success('প্ল্যাটফর্ম Cloudinary ও SMS সেটিংস সেভ হয়েছে!');
+      await setDoc(doc(defaultDb, 'platform', 'landing'), {
+        phone: landingPhone.trim(),
+        email: landingEmail.trim(),
+        detailsUrl: landingDetailsUrl.trim()
+      }, { merge: true });
+      toast.success('প্ল্যাটফর্ম Cloudinary, SMS ও ল্যান্ডিং কার্ড সেটিংস সেভ হয়েছে!');
     } catch {
       toast.error('সেভ করতে সমস্যা হয়েছে');
     }
@@ -127,6 +144,10 @@ const SuperAdminDashboard = () => {
             <input type="text" value={smsApiUrl} onChange={(e) => setSmsApiUrl(e.target.value)} placeholder="API URL ({apiKey}, {senderId}, {phone}, {message})" style={{ padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px' }} />
             <input type="text" value={smsApiKey} onChange={(e) => setSmsApiKey(e.target.value)} placeholder="SMS API Key" style={{ padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
             <input type="text" value={smsSenderId} onChange={(e) => setSmsSenderId(e.target.value)} placeholder="Sender ID" style={{ padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+            <div style={{ fontSize: '12px', fontWeight: '700', marginTop: '6px' }}>ল্যান্ডিং কার্ড যোগাযোগ ও বিস্তারিত লিংক</div>
+            <input type="text" value={landingPhone} onChange={(e) => setLandingPhone(e.target.value)} placeholder="মোবাইল নম্বর" style={{ padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px' }} />
+            <input type="email" value={landingEmail} onChange={(e) => setLandingEmail(e.target.value)} placeholder="ইমেইল" style={{ padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px' }} />
+            <input type="url" value={landingDetailsUrl} onChange={(e) => setLandingDetailsUrl(e.target.value)} placeholder="বিস্তারিত জানার লিংক (https://...)" style={{ padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px' }} />
             <button type="submit" style={{ padding: '10px', borderRadius: '8px', border: 'none', background: '#059669', color: '#fff', fontWeight: '800', cursor: 'pointer' }}>ডিফল্ট সেটিংস সেভ করুন</button>
           </form>
         </div>
