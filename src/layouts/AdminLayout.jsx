@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import { db } from '../firebase/config';
+import { collection, onSnapshot, query, where, doc, getDoc } from 'firebase/firestore';
+import { db, defaultDb } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
+import { runScheduledBackupIfDue } from '../utils/backupManager';
 import {
   MdDashboard,
   MdInventory,
@@ -33,6 +34,9 @@ const AdminLayout = () => {
     const unsub = onSnapshot(q, (snap) => {
       setPendingOrdersCount(snap.size);
     }, () => {});
+    getDoc(doc(defaultDb, 'shops', shopId)).then((s) => {
+      if (s.exists()) runScheduledBackupIfDue({ id: s.id, ...s.data() }).catch(() => {});
+    }).catch(() => {});
     return () => unsub();
   }, [shopId]);
 
