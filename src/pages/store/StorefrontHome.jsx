@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { collection, onSnapshot, query, orderBy, limit } from 'firebase/firestore';
-import { db } from '../../firebase/config';
+import { collection, onSnapshot, query, orderBy, limit, doc, getDoc } from 'firebase/firestore';
+import { db, defaultDb } from '../../firebase/config';
 import { useCart } from '../../context/CartContext';
 import { formatCurrency } from '../../utils/formatters';
 import { applySeoMeta } from '../../utils/seoHelper';
@@ -19,6 +19,18 @@ const StorefrontHome = ({ shopConfig }) => {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedSubcategory, setSelectedSubcategory] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
+  const [footerCredit, setFooterCredit] = useState({ text: 'Powered by Mahin Ecommerce', url: 'https://mahinecommerce.pages.dev' });
+
+  useEffect(() => {
+    getDoc(doc(defaultDb, 'platform', 'landing')).then((s) => {
+      if (s.exists()) {
+        const d = s.data();
+        if (d.footerCreditText) {
+          setFooterCredit({ text: d.footerCreditText, url: d.footerCreditUrl || '' });
+        }
+      }
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const seo = shopConfig?.seo || {};
@@ -210,7 +222,18 @@ const StorefrontHome = ({ shopConfig }) => {
 
       <footer style={{ background: '#0f172a', color: '#94a3b8', padding: '24px 0', textAlign: 'center', fontSize: '13px' }}>
         <div className="container">
-          © {new Date().getFullYear()} {shopConfig?.shopName || 'Mahin Ecommerce'} • সর্বস্বত্ব সংরক্ষিত
+          <div>© {new Date().getFullYear()} {shopConfig?.shopName || 'Mahin Ecommerce'} • সর্বস্বত্ব সংরক্ষিত</div>
+          {footerCredit.text && (
+            <div style={{ marginTop: '6px', fontSize: '12px' }}>
+              {footerCredit.url ? (
+                <a href={footerCredit.url} target="_blank" rel="noopener noreferrer" style={{ color: '#60a5fa', fontWeight: '700' }}>
+                  {footerCredit.text}
+                </a>
+              ) : (
+                <span>{footerCredit.text}</span>
+              )}
+            </div>
+          )}
         </div>
       </footer>
     </div>
