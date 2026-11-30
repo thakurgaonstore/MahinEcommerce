@@ -7,7 +7,7 @@ import { MdLock, MdEmail, MdStorefront, MdAdminPanelSettings } from 'react-icons
 const Login = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { login, logout, currentUser, userProfile } = useAuth();
+  const { login, logout, resetPassword, currentUser, userProfile } = useAuth();
 
   const isSuperAdminRoute = location.pathname === '/mahinerp';
   const isClientAdminRoute = location.pathname === '/ecomerp';
@@ -15,6 +15,7 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   useEffect(() => {
     if (currentUser && userProfile) {
@@ -58,6 +59,24 @@ const Login = () => {
       toast.error('ইমেইল বা পাসওয়ার্ড সঠিক নয়');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      toast.error('প্রথমে আপনার ইমেইল লিখুন');
+      return;
+    }
+    setResetting(true);
+    try {
+      await resetPassword(cleanEmail);
+      toast.success('পাসওয়ার্ড রিসেট লিংক ইমেইলে পাঠানো হয়েছে! Inbox বা Spam ফোল্ডার চেক করুন।', { duration: 6000 });
+    } catch (err) {
+      console.error('Reset password error:', err);
+      toast.error('রিসেট লিংক পাঠাতে সমস্যা হয়েছে: ' + (err.message || 'ইমেইল চেক করুন'));
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -113,6 +132,15 @@ const Login = () => {
             style={{ width: '100%', padding: '12px', borderRadius: '10px', border: 'none', background: isSuperAdminRoute ? '#4f46e5' : '#2563eb', color: '#fff', fontWeight: '800', fontSize: '15px', cursor: 'pointer', marginTop: '4px' }}
           >
             {loading ? 'লগইন হচ্ছে...' : 'লগইন করুন'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResetPassword}
+            disabled={resetting}
+            style={{ background: 'none', border: 'none', color: '#4f46e5', fontSize: '12.5px', fontWeight: '700', cursor: 'pointer', padding: '4px 0', textAlign: 'center' }}
+          >
+            {resetting ? 'লিংক পাঠানো হচ্ছে...' : 'পাসওয়ার্ড ভুলে গেছেন? ইমেইলে রিসেট লিংক পাঠান'}
           </button>
         </form>
 

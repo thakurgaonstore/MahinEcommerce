@@ -3,6 +3,7 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   signOut
 } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
@@ -86,6 +87,7 @@ export const AuthProvider = ({ children }) => {
 
   const login = (email, password) => signInWithEmailAndPassword(defaultAuth, email, password);
   const register = (email, password) => createUserWithEmailAndPassword(defaultAuth, email, password);
+  const resetPassword = (email) => sendPasswordResetEmail(defaultAuth, email);
 
   const impersonateShop = (shop) => {
     if (!shop?.id && !shop?.shopId) return;
@@ -123,6 +125,7 @@ export const AuthProvider = ({ children }) => {
       loading,
       login,
       register,
+      resetPassword,
       logout,
       impersonateShop,
       stopImpersonation
