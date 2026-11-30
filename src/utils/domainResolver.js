@@ -5,7 +5,8 @@ const PLATFORM_HOSTNAMES = [
   'localhost',
   '127.0.0.1',
   'mahinecommerce.pages.dev',
-  'mahinecommerce.web.app'
+  'mahinecommerce.web.app',
+  'mahinecommerce.thakurgaonstore.workers.dev'
 ];
 
 export const isCustomDomain = () => {
@@ -17,6 +18,7 @@ export const isCustomDomain = () => {
   if (
     PLATFORM_HOSTNAMES.includes(hostname) ||
     hostname.endsWith('.pages.dev') ||
+    hostname.endsWith('.workers.dev') ||
     hostname.endsWith('.web.app') ||
     hostname.endsWith('.firebaseapp.com') ||
     hostname.includes('localhost')

@@ -3,12 +3,13 @@ import { getAuth, setPersistence, browserLocalPersistence } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore';
 
 export const primaryFirebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyB5TBdxMgsn76o1zFA790LmZ8TQ7dqRzOM",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "mahinpos.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "mahinpos",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "mahinpos.firebasestorage.app",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "1072661644155",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:1072661644155:web:a496b06626950d268033de"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyBenUrN2cI2nd7vCG6NR2Gob7UamZwtwSc",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "mahinecommerce.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "mahinecommerce",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "mahinecommerce.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "591767060062",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:591767060062:web:91aa0994ed34f7185ebecf",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-XN5CQ07SN7"
 };
 
 export const defaultApp = initializeApp(primaryFirebaseConfig);
