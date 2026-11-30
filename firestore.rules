@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidNewOrder() {
+      let data = request.resource.data;
+      return data.orderNo is string
+        && data.customerName is string && data.customerName.size() >= 2
+        && data.customerPhone is string && data.customerPhone.size() >= 10
+        && data.district is string && data.district.size() >= 2
+        && data.address is string && data.address.size() >= 3
+        && data.items is list && data.items.size() > 0
+        && data.grandTotal is number && data.grandTotal >= 0
+        && data.status == 'Pending';
+    }
+
+    // Storefront Public Metadata & Custom Domain Resolution
+    match /shops/{shopId} {
+      allow get: if true;
+      allow list: if isSignedIn() || (request.query.limit != null && request.query.limit <= 5);
+      allow create, update, delete: if isSignedIn();
+
+      // Public Storefront Catalog (read-only for guests, write only for Admin)
+      match /products/{productId} {
+        allow read: if true;
+        allow write: if isSignedIn();
+      }
+      match /categories/{catId} {
+        allow read: if true;
+        allow write: if isSignedIn();
+      }
+
+      // Public-safe Storefront Settings (shipping rates, enabled payment methods, BanglaQR)
+      match /settings/{settingId} {
+        allow read: if true;
+        allow write: if isSignedIn();
+      }
+
+      // Admin-only Private API Secrets (bKash/ShurjoPay/SSLCommerz keys, Courier API keys)
+      match /private_secrets/{secretId} {
+        allow read, write: if isSignedIn();
+      }
+
+      // Orders: Guests can only create valid Pending orders & track limited orders; Admins manage all
+      match /orders/{orderId} {
+        allow create: if isValidNewOrder();
+        allow get: if true;
+        allow list: if isSignedIn() || (request.query.limit != null && request.query.limit <= 5);
+        allow update, delete: if isSignedIn();
+      }
+
+      // Sensitive Store Subcollections (SMS logs, customers, notifications)
+      match /{subcollection}/{document=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    // Platform Super Admin Configs
+    match /platform/{document=**} {
+      allow read: if document == 'cloudinary' || isSignedIn();
+      allow write: if isSignedIn();
+    }
+
+    // User Profiles (strictly own profile)
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

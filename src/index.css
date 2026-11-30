@@ -1,0 +1,78 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Hind Siliguri', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f8fafc;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+.container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ecom-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ecom-table th, .ecom-table td {
+  padding: 11px 12px;
+  text-align: left;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.ecom-table th {
+  background: #f8fafc;
+  font-weight: 700;
+  color: #475569;
+  font-size: 12px;
+}
+
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  body {
+    padding-bottom: 62px;
+  }
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 48;
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    padding: 6px 0;
+    box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.08);
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
