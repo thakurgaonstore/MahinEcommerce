@@ -11,12 +11,12 @@ import {
   serverTimestamp,
   getDoc
 } from 'firebase/firestore';
-import { db } from '../../firebase/config';
+import { db, defaultDb } from '../../firebase/config';
 import { useAuth } from '../../context/AuthContext';
 import { formatCurrency, slugify } from '../../utils/formatters';
 import { uploadToCloudinary } from '../../utils/cloudinaryHelper';
 import { toast } from 'react-hot-toast';
-import { MdAdd, MdEdit, MdDelete, MdCloudUpload, MdSearch, MdCategory } from 'react-icons/md';
+import { MdAdd, MdEdit, MdDelete, MdCloudUpload, MdSearch, MdCategory, MdContentCopy, MdOpenInNew } from 'react-icons/md';
 
 const ProductManager = () => {
   const { userProfile } = useAuth();
@@ -52,7 +52,7 @@ const ProductManager = () => {
 
   useEffect(() => {
     if (!shopId) return;
-    getDoc(doc(db, 'shops', shopId)).then((s) => {
+    getDoc(doc(defaultDb, 'shops', shopId)).then((s) => {
       if (s.exists()) setShopConfig(s.data());
     }).catch(() => {});
 
@@ -68,17 +68,41 @@ const ProductManager = () => {
     return () => { unsubProd(); unsubCat(); };
   }, [shopId]);
 
+  const getProductUrl = (pSlug) => {
+    const cleanSlug = pSlug || '';
+    if (shopConfig?.customDomain) {
+      const dom = shopConfig.customDomain.replace(/^https?:\/\//, '').replace(/\/$/, '');
+      return `https://${dom}/product/${cleanSlug}`;
+    }
+    return `${window.location.origin}/${shopId}/product/${cleanSlug}`;
+  };
+
+  const handleCopyLink = (url) => {
+    navigator.clipboard.writeText(url).then(() => {
+      toast.success('পণ্যের লিংক কপি হয়েছে!');
+    }).catch(() => {
+      toast.error('কপি করা যায়নি');
+    });
+  };
+
   const handleAddCategory = async (e) => {
     e.preventDefault();
     if (!newCatName.trim()) return;
     const subs = newSubcats.split(',').map((s) => s.trim()).filter(Boolean);
     try {
-      await addDoc(collection(db, 'shops', shopId, 'categories'), {
-        name: newCatName.trim(),
-        subcategories: subs,
-        createdAt: serverTimestamp()
-      });
-      toast.success('ক্যাটাগরি ও সাব-ক্যাটাগরি যুক্ত হয়েছে');
+      const existing = categories.find((c) => c.name.toLowerCase() === newCatName.trim().toLowerCase());
+      if (existing) {
+        const mergedSubs = Array.from(new Set([...(existing.subcategories || []), ...subs]));
+        await updateDoc(doc(db, 'shops', shopId, 'categories', existing.id), { subcategories: mergedSubs });
+        toast.success(`"${existing.name}"-এ নতুন সাব-ক্যাটাগরি যোগ হয়েছে`);
+      } else {
+        await addDoc(collection(db, 'shops', shopId, 'categories'), {
+          name: newCatName.trim(),
+          subcategories: subs,
+          createdAt: serverTimestamp()
+        });
+        toast.success('ক্যাটাগরি ও সাব-ক্যাটাগরি যুক্ত হয়েছে');
+      }
       setNewCatName('');
       setNewSubcats('');
     } catch {
@@ -258,12 +282,22 @@ const ProductManager = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredProducts.slice(0, visibleLimit).map((p) => (
+              {filteredProducts.slice(0, visibleLimit).map((p) => {
+                const prodUrl = getProductUrl(p.slug || p.id);
+                return (
                 <tr key={p.id}>
                   <td><img src={p.images?.[0] || p.imageUrl || 'https://via.placeholder.com/40'} alt="" style={{ width: '44px', height: '44px', objectFit: 'cover', borderRadius: '8px' }} /></td>
                   <td>
                     <div style={{ fontWeight: '700' }}>{p.name}</div>
-                    <div style={{ fontSize: '11px', color: '#64748b' }}>/product/{p.slug || p.id}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '11px', color: '#2563eb', fontWeight: '600' }}>{prodUrl}</span>
+                      <button type="button" onClick={() => handleCopyLink(prodUrl)} title="লিংক কপি করুন" style={{ padding: '2px 6px', borderRadius: '4px', border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: '10px', fontWeight: '700', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                        <MdContentCopy size={11} /> কপি
+                      </button>
+                      <a href={prodUrl} target="_blank" rel="noreferrer" title="প্রিভিউ দেখুন" style={{ padding: '2px 6px', borderRadius: '4px', border: '1px solid #bfdbfe', background: '#eff6ff', color: '#2563eb', fontSize: '10px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                        <MdOpenInNew size={11} /> দেখুন
+                      </a>
+                    </div>
                   </td>
                   <td>{p.category}{p.subcategory ? ` › ${p.subcategory}` : ''}</td>
                   <td>
@@ -278,7 +312,8 @@ const ProductManager = () => {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

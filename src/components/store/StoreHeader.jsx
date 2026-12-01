@@ -2,18 +2,31 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { formatCurrency } from '../../utils/formatters';
-import { MdShoppingCart, MdSearch, MdClose, MdAdd, MdRemove, MdDelete, MdLocalShipping, MdHome } from 'react-icons/md';
+import { MdShoppingCart, MdSearch, MdClose, MdAdd, MdRemove, MdDelete, MdLocalShipping, MdHome, MdPhone } from 'react-icons/md';
 
-const StoreHeader = ({ shopConfig, searchTerm = '', onSearchChange = null }) => {
+const StoreHeader = ({ shopConfig, basePath = '', searchTerm = '', onSearchChange = null }) => {
   const { cart, isCartOpen, setIsCartOpen, updateQty, removeFromCart, cartCount, cartSubtotal } = useCart();
   const navigate = useNavigate();
   const shopName = shopConfig?.shopName || 'Mahin Store';
+  const homeUrl = basePath || '/';
 
   return (
     <>
+      {/* Top Announcement Bar (Cartup style) */}
+      <div style={{ background: '#0f172a', color: '#e2e8f0', fontSize: '11.5px', padding: '6px 0' }}>
+        <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+          <span>🚚 বাংলাদেশের ৬৪ জেলায় দ্রুত হোম ডেলিভারি & ক্যাশ অন ডেলিভারি</span>
+          {shopConfig?.phone && (
+            <a href={`tel:${shopConfig.phone}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#38bdf8', fontWeight: '700' }}>
+              <MdPhone size={13} /> হটলাইন: {shopConfig.phone}
+            </a>
+          )}
+        </div>
+      </div>
+
       <header style={{ position: 'sticky', top: 0, zIndex: 50, background: '#ffffff', borderBottom: '1px solid #e2e8f0', boxShadow: '0 2px 10px rgba(15,23,42,0.04)' }}>
-        <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', paddingTop: '12px', paddingBottom: '12px', flexWrap: 'wrap' }}>
-          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', paddingTop: '11px', paddingBottom: '11px', flexWrap: 'wrap' }}>
+          <Link to={homeUrl} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             {shopConfig?.logoUrl ? (
               <img src={shopConfig.logoUrl} alt={shopName} style={{ height: '38px', width: '38px', objectFit: 'contain', borderRadius: '8px' }} />
             ) : (
@@ -42,7 +55,7 @@ const StoreHeader = ({ shopConfig, searchTerm = '', onSearchChange = null }) => 
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <Link
-              to="/track-order"
+              to={`${basePath}/track-order`}
               style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '8px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '12px', fontWeight: '700', color: '#334155', background: '#f8fafc' }}
             >
               <MdLocalShipping size={16} color="#2563eb" /> অর্ডার ট্র্যাক
@@ -110,7 +123,7 @@ const StoreHeader = ({ shopConfig, searchTerm = '', onSearchChange = null }) => 
                   <span style={{ color: '#2563eb' }}>{formatCurrency(cartSubtotal)}</span>
                 </div>
                 <button
-                  onClick={() => { setIsCartOpen(false); navigate('/checkout'); }}
+                  onClick={() => { setIsCartOpen(false); navigate(`${basePath}/checkout`); }}
                   style={{ width: '100%', padding: '13px', borderRadius: '12px', border: 'none', background: '#059669', color: '#ffffff', fontWeight: '800', fontSize: '15px', cursor: 'pointer' }}
                 >
                   অর্ডার কনফার্ম (Checkout) →
@@ -123,11 +136,11 @@ const StoreHeader = ({ shopConfig, searchTerm = '', onSearchChange = null }) => 
 
       {/* Mobile App-like Bottom Navigation Bar */}
       <nav className="mobile-bottom-nav">
-        <Link to="/" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', fontSize: '11px', fontWeight: '700', color: '#334155' }}>
+        <Link to={homeUrl} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', fontSize: '11px', fontWeight: '700', color: '#334155' }}>
           <MdHome size={22} color="#2563eb" />
           <span>হোম</span>
         </Link>
-        <Link to="/track-order" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', fontSize: '11px', fontWeight: '700', color: '#334155' }}>
+        <Link to={`${basePath}/track-order`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', fontSize: '11px', fontWeight: '700', color: '#334155' }}>
           <MdLocalShipping size={22} color="#059669" />
           <span>অর্ডার ট্র্যাক</span>
         </Link>

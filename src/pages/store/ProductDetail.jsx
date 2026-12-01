@@ -8,7 +8,7 @@ import { applySeoMeta } from '../../utils/seoHelper';
 import StoreHeader from '../../components/store/StoreHeader';
 import { MdShoppingCart, MdFlashOn, MdArrowBack } from 'react-icons/md';
 
-const ProductDetail = ({ shopConfig }) => {
+const ProductDetail = ({ shopConfig, basePath = '' }) => {
   const { slug } = useParams();
   const shopId = shopConfig?.shopId || 'main-shop';
   const { addToCart } = useCart();
@@ -76,7 +76,7 @@ const ProductDetail = ({ shopConfig }) => {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', background: '#f8fafc' }}>
-        <StoreHeader shopConfig={shopConfig} />
+        <StoreHeader shopConfig={shopConfig} basePath={basePath} />
         <div className="container" style={{ padding: '60px 16px', textAlign: 'center', color: '#64748b' }}>পণ্য লোড হচ্ছে...</div>
       </div>
     );
@@ -85,7 +85,7 @@ const ProductDetail = ({ shopConfig }) => {
   if (!product) {
     return (
       <div style={{ minHeight: '100vh', background: '#f8fafc' }}>
-        <StoreHeader shopConfig={shopConfig} />
+        <StoreHeader shopConfig={shopConfig} basePath={basePath} />
         <div className="container" style={{ padding: '60px 16px', textAlign: 'center' }}>
           <h2>পণ্যটি পাওয়া যায়নি</h2>
           <Link to="/" style={{ color: '#2563eb', fontWeight: '700' }}>← স্টোরে ফিরে যান</Link>
@@ -100,9 +100,9 @@ const ProductDetail = ({ shopConfig }) => {
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc' }}>
-      <StoreHeader shopConfig={shopConfig} />
+      <StoreHeader shopConfig={shopConfig} basePath={basePath} />
       <div className="container" style={{ paddingTop: '20px', paddingBottom: '48px' }}>
-        <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#475569', fontWeight: '700', fontSize: '13px', marginBottom: '16px' }}>
+        <Link to={basePath || '/'} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#475569', fontWeight: '700', fontSize: '13px', marginBottom: '16px' }}>
           <MdArrowBack /> সব পণ্য দেখুন
         </Link>
 
@@ -164,7 +164,7 @@ const ProductDetail = ({ shopConfig }) => {
                 <MdShoppingCart size={18} /> কার্টে যোগ করুন
               </button>
               <button
-                onClick={() => { addToCart(product, qty); navigate('/checkout'); }}
+                onClick={() => { addToCart(product, qty); navigate(`${basePath}/checkout`); }}
                 style={{ padding: '13px', borderRadius: '12px', border: 'none', background: '#059669', color: '#ffffff', fontWeight: '800', fontSize: '14px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
               >
                 <MdFlashOn size={18} /> এখনই অর্ডার করুন

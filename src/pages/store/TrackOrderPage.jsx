@@ -6,7 +6,7 @@ import { formatCurrency, formatDateTime } from '../../utils/formatters';
 import StoreHeader from '../../components/store/StoreHeader';
 import { MdSearch, MdLocalShipping } from 'react-icons/md';
 
-const TrackOrderPage = ({ shopConfig }) => {
+const TrackOrderPage = ({ shopConfig, basePath = '' }) => {
   const [searchParams] = useSearchParams();
   const shopId = shopConfig?.shopId || 'main-shop';
   const [searchKey, setSearchKey] = useState(searchParams.get('order') || '');
@@ -41,7 +41,7 @@ const TrackOrderPage = ({ shopConfig }) => {
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc' }}>
-      <StoreHeader shopConfig={shopConfig} />
+      <StoreHeader shopConfig={shopConfig} basePath={basePath} />
       <div className="container" style={{ paddingTop: '32px', paddingBottom: '48px', maxWidth: '720px' }}>
         <div style={{ background: '#ffffff', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
           <h1 style={{ margin: '0 0 6px', fontSize: '22px', fontWeight: '900', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -88,7 +88,7 @@ const TrackOrderPage = ({ shopConfig }) => {
 
           {orders.length === 0 && !searching && (
             <div style={{ textAlign: 'center', padding: '24px', color: '#94a3b8', fontSize: '13px' }}>
-              অর্ডার খুঁজতে উপরে অর্ডার নম্বর বা মোবাইল নম্বর দিন। <Link to="/" style={{ color: '#2563eb', fontWeight: '700' }}>স্টোরে ফিরে যান</Link>
+              অর্ডার খুঁজতে উপরে অর্ডার নম্বর বা মোবাইল নম্বর দিন। <Link to={basePath || '/'} style={{ color: '#2563eb', fontWeight: '700' }}>স্টোরে ফিরে যান</Link>
             </div>
           )}
         </div>

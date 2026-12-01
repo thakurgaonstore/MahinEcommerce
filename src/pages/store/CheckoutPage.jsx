@@ -10,7 +10,7 @@ import StoreHeader from '../../components/store/StoreHeader';
 import { toast } from 'react-hot-toast';
 import { MdCheckCircle, MdLocalShipping, MdPayment, MdQrCode2 } from 'react-icons/md';
 
-const CheckoutPage = ({ shopConfig }) => {
+const CheckoutPage = ({ shopConfig, basePath = '' }) => {
   const shopId = shopConfig?.shopId || 'main-shop';
   const { cart, cartSubtotal, clearCart } = useCart();
   const navigate = useNavigate();
@@ -118,7 +118,7 @@ const CheckoutPage = ({ shopConfig }) => {
 
       clearCart();
       toast.success(`অর্ডার #${orderNo} সফলভাবে সম্পন্ন হয়েছে!`);
-      navigate(`/track-order?order=${encodeURIComponent(orderNo)}`);
+      navigate(`${basePath}/track-order?order=${encodeURIComponent(orderNo)}`);
     } catch (err) {
       console.error('Order submit error:', err);
       toast.error('অর্ডার সম্পন্ন করতে সমস্যা হয়েছে');
@@ -143,7 +143,7 @@ const CheckoutPage = ({ shopConfig }) => {
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc' }}>
-      <StoreHeader shopConfig={shopConfig} />
+      <StoreHeader shopConfig={shopConfig} basePath={basePath} />
       <div className="container" style={{ paddingTop: '24px', paddingBottom: '48px' }}>
         <h1 style={{ fontSize: '24px', fontWeight: '900', margin: '0 0 18px', color: '#0f172a' }}>চেকআউট ও ডেলিভারি তথ্য</h1>
 
