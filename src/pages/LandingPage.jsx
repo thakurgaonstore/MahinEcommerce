@@ -14,13 +14,22 @@ const LandingPage = () => {
     email: 'shopthakurgaon@gmail.com',
     address: 'ঠাকুরগাঁও সদর, বাংলাদেশ',
     detailsLabel: 'বিস্তারিত জানতে ও ডেমো দেখতে ক্লিক করুন',
-    detailsUrl: 'https://mahinpos.pages.dev'
+    detailsUrl: 'https://mahinpos.pages.dev',
+    logoUrl: '',
+    faviconUrl: ''
   });
 
   useEffect(() => {
     getDoc(doc(defaultDb, 'platform', 'landing')).then((snap) => {
       if (snap.exists()) {
-        setInfo((prev) => ({ ...prev, ...snap.data() }));
+        const d = snap.data();
+        setInfo((prev) => ({ ...prev, ...d }));
+        if (d.title) document.title = d.title;
+        const iconUrl = d.faviconUrl || d.logoUrl;
+        if (iconUrl) {
+          const iconLink = document.querySelector("link[rel~='icon']");
+          if (iconLink) iconLink.href = iconUrl;
+        }
       }
     }).catch(() => {});
   }, []);
@@ -56,19 +65,36 @@ const LandingPage = () => {
         position: 'relative',
         zIndex: 2
       }}>
-        <div style={{
-          width: '56px',
-          height: '56px',
-          margin: '0 auto 14px',
-          borderRadius: '16px',
-          background: 'linear-gradient(135deg, #38bdf8 0%, #2563eb 100%)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxShadow: '0 10px 24px rgba(37, 99, 235, 0.4)'
-        }}>
-          <MdStorefront size={30} color="#ffffff" />
-        </div>
+        {info.logoUrl ? (
+          <img
+            src={info.logoUrl}
+            alt={info.title}
+            style={{
+              width: '72px',
+              height: '72px',
+              margin: '0 auto 14px',
+              borderRadius: '18px',
+              objectFit: 'contain',
+              background: 'rgba(255,255,255,0.92)',
+              padding: '6px',
+              boxShadow: '0 10px 24px rgba(0, 0, 0, 0.25)'
+            }}
+          />
+        ) : (
+          <div style={{
+            width: '56px',
+            height: '56px',
+            margin: '0 auto 14px',
+            borderRadius: '16px',
+            background: 'linear-gradient(135deg, #38bdf8 0%, #2563eb 100%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '0 10px 24px rgba(37, 99, 235, 0.4)'
+          }}>
+            <MdStorefront size={30} color="#ffffff" />
+          </div>
+        )}
 
         <h1 style={{ margin: '0 0 4px', fontSize: '24px', fontWeight: '900', letterSpacing: '-0.3px', color: '#ffffff' }}>
           {info.title}

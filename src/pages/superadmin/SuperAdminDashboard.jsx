@@ -16,6 +16,7 @@ import { useNavigate } from 'react-router-dom';
 import { defaultAuth, defaultDb, primaryFirebaseConfig } from '../../firebase/config';
 import { useAuth } from '../../context/AuthContext';
 import { SMS_PROVIDERS, sendStoreSMS } from '../../utils/smsHelper';
+import { uploadToCloudinary } from '../../utils/cloudinaryHelper';
 import { uploadBackupToPlatformCloudinary, downloadShopBackupJson, runScheduledBackupIfDue } from '../../utils/backupManager';
 import { formatDateTime } from '../../utils/formatters';
 import { toast } from 'react-hot-toast';
@@ -93,6 +94,8 @@ const SuperAdminDashboard = () => {
   const [landingAddress, setLandingAddress] = useState('ঠাকুরগাঁও সদর, বাংলাদেশ');
   const [landingDetailsLabel, setLandingDetailsLabel] = useState('বিস্তারিত জানতে ও ডেমো দেখতে ক্লিক করুন');
   const [landingDetailsUrl, setLandingDetailsUrl] = useState('https://mahinecommerce.pages.dev');
+  const [landingLogoUrl, setLandingLogoUrl] = useState('');
+  const [landingFaviconUrl, setLandingFaviconUrl] = useState('');
   const [footerCreditText, setFooterCreditText] = useState('Powered by Mahin Ecommerce');
   const [footerCreditUrl, setFooterCreditUrl] = useState('https://mahinecommerce.pages.dev');
 
@@ -142,6 +145,8 @@ const SuperAdminDashboard = () => {
         if (d.address !== undefined) setLandingAddress(d.address);
         if (d.detailsLabel) setLandingDetailsLabel(d.detailsLabel);
         if (d.detailsUrl) setLandingDetailsUrl(d.detailsUrl);
+        if (d.logoUrl) setLandingLogoUrl(d.logoUrl);
+        if (d.faviconUrl) setLandingFaviconUrl(d.faviconUrl);
         if (d.footerCreditText !== undefined) setFooterCreditText(d.footerCreditText);
         if (d.footerCreditUrl !== undefined) setFooterCreditUrl(d.footerCreditUrl);
       }
@@ -371,6 +376,8 @@ const SuperAdminDashboard = () => {
       address: landingAddress.trim(),
       detailsLabel: landingDetailsLabel.trim(),
       detailsUrl: landingDetailsUrl.trim(),
+      logoUrl: landingLogoUrl.trim(),
+      faviconUrl: landingFaviconUrl.trim(),
       footerCreditText: footerCreditText.trim(),
       footerCreditUrl: footerCreditUrl.trim()
     }, { merge: true });
@@ -885,6 +892,43 @@ const SuperAdminDashboard = () => {
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: '700' }}>বিস্তারিত লিংক (URL)</label>
                   <input type="url" value={landingDetailsUrl} onChange={(e) => setLandingDetailsUrl(e.target.value)} style={{ width: '100%', padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: '700', display: 'block', marginBottom: '4px' }}>প্ল্যাটফর্ম লোগো (Cloudinary)</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      try {
+                        const url = await uploadToCloudinary(f, { cloudinaryCloudName: cloudName, cloudinaryUploadPreset: uploadPreset });
+                        setLandingLogoUrl(url);
+                        toast.success('লোগো আপলোড হয়েছে!');
+                      } catch (err) { toast.error(err.message); }
+                    }}
+                  />
+                  {landingLogoUrl && <img src={landingLogoUrl} alt="Logo" style={{ height: '44px', marginTop: '6px', borderRadius: '8px', display: 'block' }} />}
+                </div>
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: '700', display: 'block', marginBottom: '4px' }}>Favicon আইকন (Cloudinary)</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      try {
+                        const url = await uploadToCloudinary(f, { cloudinaryCloudName: cloudName, cloudinaryUploadPreset: uploadPreset });
+                        setLandingFaviconUrl(url);
+                        toast.success('Favicon আপলোড হয়েছে!');
+                      } catch (err) { toast.error(err.message); }
+                    }}
+                  />
+                  {landingFaviconUrl && <img src={landingFaviconUrl} alt="Favicon" style={{ height: '32px', marginTop: '6px', borderRadius: '6px', display: 'block' }} />}
                 </div>
               </div>
 
