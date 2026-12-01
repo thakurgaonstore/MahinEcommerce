@@ -73,6 +73,9 @@ const SuperAdminDashboard = () => {
   // Platform Cloudinary & SMS Defaults
   const [cloudName, setCloudName] = useState('');
   const [uploadPreset, setUploadPreset] = useState('');
+  const [backupFreq, setBackupFreq] = useState('weekly');
+  const [backupDay, setBackupDay] = useState('5'); // 5 = Friday
+  const [backupTime, setBackupTime] = useState('00:00');
   const [smsProvider, setSmsProvider] = useState('bulksmsbd');
   const [smsApiUrl, setSmsApiUrl] = useState('');
   const [smsApiKey, setSmsApiKey] = useState('');
@@ -85,17 +88,30 @@ const SuperAdminDashboard = () => {
   const [landingSubtitle, setLandingSubtitle] = useState('ক্লাউড মাল্টি-টেন্যান্ট ই-কমার্স প্ল্যাটফর্ম');
   const [landingDesc, setLandingDesc] = useState('নিজস্ব ডোমেইন, ডেডিকেটেড ফায়ারবেস, ৬৪ জেলা শিপিং ও অটো পেমেন্ট গেটওয়ে সহ আধুনিক ই-কমার্স সলিউশন।');
   const [landingPhone, setLandingPhone] = useState('+880 1811-544992');
+  const [landingWhatsapp, setLandingWhatsapp] = useState('8801811544992');
   const [landingEmail, setLandingEmail] = useState('shopthakurgaon@gmail.com');
+  const [landingAddress, setLandingAddress] = useState('ঠাকুরগাঁও সদর, বাংলাদেশ');
   const [landingDetailsLabel, setLandingDetailsLabel] = useState('বিস্তারিত জানতে ও ডেমো দেখতে ক্লিক করুন');
   const [landingDetailsUrl, setLandingDetailsUrl] = useState('https://mahinecommerce.pages.dev');
   const [footerCreditText, setFooterCreditText] = useState('Powered by Mahin Ecommerce');
   const [footerCreditUrl, setFooterCreditUrl] = useState('https://mahinecommerce.pages.dev');
 
   useEffect(() => {
+    let globalSched = { frequency: 'weekly', dayOfWeek: 5, time: '00:00' };
+    getDoc(doc(defaultDb, 'platform', 'backup_schedule')).then((s) => {
+      if (s.exists()) {
+        const d = s.data();
+        globalSched = d;
+        if (d.frequency) setBackupFreq(d.frequency);
+        if (d.dayOfWeek !== undefined) setBackupDay(String(d.dayOfWeek));
+        if (d.time) setBackupTime(d.time);
+      }
+    }).catch(() => {});
+
     const unsub = onSnapshot(collection(defaultDb, 'shops'), (snap) => {
       const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       setShops(list);
-      list.forEach((s) => runScheduledBackupIfDue(s).catch(() => {}));
+      list.forEach((s) => runScheduledBackupIfDue(s, globalSched).catch(() => {}));
     });
 
     getDoc(doc(defaultDb, 'platform', 'cloudinary')).then((s) => {
@@ -121,7 +137,9 @@ const SuperAdminDashboard = () => {
         if (d.subtitle) setLandingSubtitle(d.subtitle);
         if (d.description) setLandingDesc(d.description);
         if (d.phone) setLandingPhone(d.phone);
+        if (d.whatsapp !== undefined) setLandingWhatsapp(d.whatsapp);
         if (d.email) setLandingEmail(d.email);
+        if (d.address !== undefined) setLandingAddress(d.address);
         if (d.detailsLabel) setLandingDetailsLabel(d.detailsLabel);
         if (d.detailsUrl) setLandingDetailsUrl(d.detailsUrl);
         if (d.footerCreditText !== undefined) setFooterCreditText(d.footerCreditText);
@@ -315,7 +333,12 @@ const SuperAdminDashboard = () => {
       cloudName: cloudName.trim(),
       uploadPreset: uploadPreset.trim()
     }, { merge: true });
-    toast.success('Cloudinary সেটিংস সেভ হয়েছে!');
+    await setDoc(doc(defaultDb, 'platform', 'backup_schedule'), {
+      frequency: backupFreq,
+      dayOfWeek: Number(backupDay),
+      time: backupTime
+    }, { merge: true });
+    toast.success('Cloudinary ও অটো-ব্যাকআপ শিডিউল সেভ হয়েছে!');
   };
 
   const handleSaveSmsGateway = async (e) => {
@@ -343,7 +366,9 @@ const SuperAdminDashboard = () => {
       subtitle: landingSubtitle.trim(),
       description: landingDesc.trim(),
       phone: landingPhone.trim(),
+      whatsapp: landingWhatsapp.trim(),
       email: landingEmail.trim(),
+      address: landingAddress.trim(),
       detailsLabel: landingDetailsLabel.trim(),
       detailsUrl: landingDetailsUrl.trim(),
       footerCreditText: footerCreditText.trim(),
@@ -621,16 +646,52 @@ const SuperAdminDashboard = () => {
                 </div>
               </div>
 
-              <form onSubmit={handleSaveCloudinary} style={{ background: '#fff', padding: '20px', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', alignItems: 'end' }}>
-                <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', display: 'block', marginBottom: '4px' }}>Platform Cloudinary Cloud Name</label>
-                  <input type="text" value={cloudName} onChange={(e) => setCloudName(e.target.value)} placeholder="Cloud Name" style={{ width: '100%', padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <form onSubmit={handleSaveCloudinary} style={{ background: '#fff', padding: '20px', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <label style={{ fontSize: '12px', fontWeight: '700', display: 'block', marginBottom: '4px' }}>Platform Cloudinary Cloud Name</label>
+                    <input type="text" value={cloudName} onChange={(e) => setCloudName(e.target.value)} placeholder="Cloud Name" style={{ width: '100%', padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '12px', fontWeight: '700', display: 'block', marginBottom: '4px' }}>Unsigned Upload Preset</label>
+                    <input type="text" value={uploadPreset} onChange={(e) => setUploadPreset(e.target.value)} placeholder="Upload Preset" style={{ width: '100%', padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                  </div>
                 </div>
-                <div>
-                  <label style={{ fontSize: '12px', fontWeight: '700', display: 'block', marginBottom: '4px' }}>Unsigned Upload Preset</label>
-                  <input type="text" value={uploadPreset} onChange={(e) => setUploadPreset(e.target.value)} placeholder="Upload Preset" style={{ width: '100%', padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+
+                {/* Auto-Backup Timing (Day of week & Time) */}
+                <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '12px', border: '1px solid #cbd5e1' }}>
+                  <div style={{ fontSize: '13px', fontWeight: '800', color: '#0f172a', marginBottom: '10px' }}>⏰ স্বয়ংক্রিয় ব্যাকআপ শিডিউল ও সময় সেটিংস (Auto-Backup Timing)</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+                    <div>
+                      <label style={{ fontSize: '11px', fontWeight: '700', display: 'block', marginBottom: '4px' }}>ব্যাকআপের ফ্রিকোয়েন্সি</label>
+                      <select value={backupFreq} onChange={(e) => setBackupFreq(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: '700', fontSize: '12px' }}>
+                        <option value="weekly">প্রতি সপ্তাহে ১ বার (Weekly)</option>
+                        <option value="daily">প্রতিদিন ১ বার (Daily)</option>
+                        <option value="off">বন্ধ (Off)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '11px', fontWeight: '700', display: 'block', marginBottom: '4px' }}>সপ্তাহের কোন দিন</label>
+                      <select value={backupDay} onChange={(e) => setBackupDay(e.target.value)} disabled={backupFreq !== 'weekly'} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: '700', fontSize: '12px' }}>
+                        <option value="5">শুক্রবার (Friday)</option>
+                        <option value="6">শনিবার (Saturday)</option>
+                        <option value="0">রবিবার (Sunday)</option>
+                        <option value="1">সোমবার (Monday)</option>
+                        <option value="2">মঙ্গলবার (Tuesday)</option>
+                        <option value="3">বুধবার (Wednesday)</option>
+                        <option value="4">বৃহস্পতিবার (Thursday)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '11px', fontWeight: '700', display: 'block', marginBottom: '4px' }}>ব্যাকআপের সময় (Time)</label>
+                      <input type="time" value={backupTime} onChange={(e) => setBackupTime(e.target.value)} style={{ width: '100%', padding: '7px 8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: '700', fontSize: '12px' }} />
+                    </div>
+                  </div>
                 </div>
-                <button type="submit" style={{ padding: '10px 18px', borderRadius: '8px', border: 'none', background: '#059669', color: '#fff', fontWeight: '800', cursor: 'pointer' }}>Cloudinary সেভ করুন</button>
+
+                <div>
+                  <button type="submit" style={{ padding: '10px 20px', borderRadius: '8px', border: 'none', background: '#059669', color: '#fff', fontWeight: '800', cursor: 'pointer' }}>Cloudinary ও শিডিউল সেভ করুন</button>
+                </div>
               </form>
 
               <div style={{ background: '#fff', padding: '18px', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
@@ -802,8 +863,18 @@ const SuperAdminDashboard = () => {
                   <input type="text" value={landingPhone} onChange={(e) => setLandingPhone(e.target.value)} style={{ width: '100%', padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
                 </div>
                 <div>
+                  <label style={{ fontSize: '12px', fontWeight: '700' }}>WhatsApp নম্বর (কান্ট্রি কোডসহ, e.g. 88018...)</label>
+                  <input type="text" value={landingWhatsapp} onChange={(e) => setLandingWhatsapp(e.target.value)} placeholder="8801811544992" style={{ width: '100%', padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
                   <label style={{ fontSize: '12px', fontWeight: '700' }}>ইমেইল</label>
                   <input type="email" value={landingEmail} onChange={(e) => setLandingEmail(e.target.value)} style={{ width: '100%', padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                </div>
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: '700' }}>ঠিকানা (Address)</label>
+                  <input type="text" value={landingAddress} onChange={(e) => setLandingAddress(e.target.value)} placeholder="দোকান বা অফিসের ঠিকানা" style={{ width: '100%', padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
                 </div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>

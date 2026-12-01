@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { defaultDb } from '../firebase/config';
-import { MdPhone, MdEmail, MdOpenInNew, MdStorefront } from 'react-icons/md';
+import { MdPhone, MdEmail, MdOpenInNew, MdStorefront, MdLocationOn } from 'react-icons/md';
+import { FaWhatsapp } from 'react-icons/fa';
 
 const LandingPage = () => {
   const [info, setInfo] = useState({
     title: 'Mahin Ecommerce',
     subtitle: 'ক্লাউড মাল্টি-টেন্যান্ট ই-কমার্স প্ল্যাটফর্ম',
     description: 'নিজস্ব ডোমেইন, ডেডিকেটেড ফায়ারবেস, ৬৪ জেলা শিপিং ও অটো পেমেন্ট গেটওয়ে সহ আধুনিক ই-কমার্স সলিউশন।',
-    phone: '+880 1700-000000',
-    email: 'mahin.webservice@gmail.com',
+    phone: '+880 1811-544992',
+    whatsapp: '8801811544992',
+    email: 'shopthakurgaon@gmail.com',
+    address: 'ঠাকুরগাঁও সদর, বাংলাদেশ',
     detailsLabel: 'বিস্তারিত জানতে ও ডেমো দেখতে ক্লিক করুন',
     detailsUrl: 'https://mahinpos.pages.dev'
   });
@@ -101,33 +104,68 @@ const LandingPage = () => {
             </span>
             <span>{info.email}</span>
           </a>
+          {info.address && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#e2e8f0', fontSize: '13.5px', fontWeight: '600' }}>
+              <span style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(244, 114, 182, 0.2)', color: '#f472b6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <MdLocationOn size={17} />
+              </span>
+              <span>{info.address}</span>
+            </div>
+          )}
         </div>
 
-        {/* External Info / Details Link */}
-        {info.detailsUrl && (
-          <a
-            href={info.detailsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              width: '100%',
-              padding: '12px 16px',
-              borderRadius: '12px',
-              background: 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)',
-              color: '#ffffff',
-              fontWeight: '800',
-              fontSize: '13.5px',
-              boxShadow: '0 8px 20px rgba(37, 99, 235, 0.35)'
-            }}
-          >
-            <span>{info.detailsLabel}</span>
-            <MdOpenInNew size={16} />
-          </a>
-        )}
+        {/* Action Buttons: WhatsApp + External Details Link */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          {(info.whatsapp || info.phone) && (
+            <a
+              href={`https://wa.me/${String(info.whatsapp || info.phone).replace(/[^0-9]/g, '')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                width: '100%',
+                padding: '12px 16px',
+                borderRadius: '12px',
+                background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)',
+                color: '#ffffff',
+                fontWeight: '800',
+                fontSize: '14px',
+                boxShadow: '0 8px 20px rgba(22, 163, 74, 0.35)'
+              }}
+            >
+              <FaWhatsapp size={19} />
+              <span>WhatsApp-এ মেসেজ দিন</span>
+            </a>
+          )}
+
+          {info.detailsUrl && (
+            <a
+              href={info.detailsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                width: '100%',
+                padding: '12px 16px',
+                borderRadius: '12px',
+                background: 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)',
+                color: '#ffffff',
+                fontWeight: '800',
+                fontSize: '13.5px',
+                boxShadow: '0 8px 20px rgba(37, 99, 235, 0.35)'
+              }}
+            >
+              <span>{info.detailsLabel}</span>
+              <MdOpenInNew size={16} />
+            </a>
+          )}
+        </div>
       </div>
     </div>
   );

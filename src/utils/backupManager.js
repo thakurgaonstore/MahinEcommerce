@@ -97,12 +97,30 @@ export async function uploadBackupToPlatformCloudinary(shop) {
 }
 
 /**
- * Checks if a shop's scheduled backup (daily / weekly) is due and runs it silently.
+ * Checks if a shop's scheduled backup (daily / weekly on specific day & time) is due and runs it silently.
  */
-export async function runScheduledBackupIfDue(shop) {
-  const schedule = shop?.backupSchedule || 'off';
+export async function runScheduledBackupIfDue(shop, globalSchedule = null) {
+  const schedule = shop?.backupSchedule || globalSchedule?.frequency || 'off';
   if (schedule === 'off') return false;
+
+  const now = new Date();
   const lastMs = Number(shop.lastBackupMs) || 0;
+
+  if (schedule === 'weekly' && globalSchedule?.dayOfWeek !== undefined) {
+    const targetDay = Number(globalSchedule.dayOfWeek); // 0=Sun..6=Sat
+    const [targetHr = 0, targetMin = 0] = String(globalSchedule.time || '00:00').split(':').map(Number);
+
+    // Check if we've passed the scheduled day/time this week and haven't backed up in the last 20 hours
+    if (now.getDay() !== targetDay) return false;
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    const targetMinutes = targetHr * 60 + targetMin;
+    if (currentMinutes < targetMinutes) return false;
+    if (Date.now() - lastMs < 20 * 60 * 60 * 1000) return false;
+
+    await uploadBackupToPlatformCloudinary(shop);
+    return true;
+  }
+
   const intervalMs = schedule === 'daily' ? 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
   if (Date.now() - lastMs >= intervalMs) {
     await uploadBackupToPlatformCloudinary(shop);
