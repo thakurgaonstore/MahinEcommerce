@@ -9,7 +9,7 @@ import { MdLock, MdEmail, MdStorefront, MdAdminPanelSettings, MdBadge } from 're
 const Login = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { login, loginAnonymous, logout, resetPassword, loadProfile, currentUser, userProfile } = useAuth();
+  const { login, register, logout, resetPassword, loadProfile, currentUser, userProfile } = useAuth();
 
   const isSuperAdminRoute = location.pathname === '/mahinerp';
   const isClientAdminRoute = location.pathname === '/ecomerp';
@@ -82,31 +82,40 @@ const Login = () => {
       const isEmailMatch = shopData.adminEmail && shopData.adminEmail.toLowerCase() === cleanIdent.toLowerCase();
       const isPhoneMatch = shopData.adminPhone && shopData.adminPhone.replace(/\s+/g, '') === cleanIdent.replace(/\s+/g, '');
 
-      // Try direct Shop ID + Email/Mobile + Password verification first
+      // Try direct Shop ID + Email/Mobile + Password verification (Email/Password Auth only — no Anonymous Auth needed)
       if ((isEmailMatch || isPhoneMatch) && shopData.adminPassword && shopData.adminPassword === password) {
         localStorage.setItem(CLIENT_SESSION_KEY, JSON.stringify({
           shopId: cleanShopId,
           email: shopData.adminEmail || '',
           phone: shopData.adminPhone || ''
         }));
+
+        const primaryEmail = shopData.adminEmail || `${cleanShopId}@mahinecommerce.local`;
+        const fallbackAuthEmail = `${cleanShopId}.client@mahinecommerce.local`;
+
+        let signedInUser = null;
         try {
-          if (shopData.adminEmail && isEmailMatch) {
+          const cred = await login(primaryEmail, password);
+          signedInUser = cred.user;
+        } catch {
+          try {
+            const cred = await register(primaryEmail, password);
+            signedInUser = cred.user;
+          } catch {
             try {
-              await login(shopData.adminEmail, password);
+              const cred = await login(fallbackAuthEmail, password);
+              signedInUser = cred.user;
             } catch {
-              const anonCred = await loginAnonymous();
-              await loadProfile(anonCred.user);
+              const cred = await register(fallbackAuthEmail, password);
+              signedInUser = cred.user;
             }
-          } else {
-            const anonCred = await loginAnonymous();
-            await loadProfile(anonCred.user);
           }
+        }
+
+        if (signedInUser) {
+          await loadProfile(signedInUser);
           toast.success('লগইন সফল হয়েছে!');
           navigate('/admin', { replace: true });
-          return;
-        } catch (anonErr) {
-          localStorage.removeItem(CLIENT_SESSION_KEY);
-          toast.error('লগইন করতে Firebase Anonymous Auth চালু করুন অথবা ইমেইল দিয়ে চেষ্টা করুন');
           return;
         }
       }
