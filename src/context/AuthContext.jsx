@@ -4,6 +4,8 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
+  signInAnonymously,
+  updatePassword,
   signOut
 } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
@@ -19,10 +21,19 @@ export const SUPER_ADMIN_EMAILS = [
   'admin@mahinerp.com'
 ];
 
+export const CLIENT_SESSION_KEY = 'mahin_ecom_client_session';
+
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const activateShopDbIfNeeded = (shopData, shopId) => {
+    if (shopData?.dbMode === 'dedicated' && shopData?.dedicatedFirebaseConfig?.projectId) {
+      const bundle = getDedicatedTenantFirebase(shopData.dedicatedFirebaseConfig, shopId);
+      switchActiveTenantDb(bundle.db, bundle.auth, shopId);
+    }
+  };
 
   const loadProfile = async (user) => {
     if (!user) {
@@ -44,6 +55,32 @@ export const AuthProvider = ({ children }) => {
       return prof;
     }
 
+    // Check saved Shop ID session (for Mobile / Direct Shop ID login)
+    const savedSessionRaw = localStorage.getItem(CLIENT_SESSION_KEY);
+    if (savedSessionRaw) {
+      try {
+        const sess = JSON.parse(savedSessionRaw);
+        if (sess?.shopId) {
+          const shopSnap = await getDoc(doc(defaultDb, 'shops', sess.shopId)).catch(() => null);
+          if (shopSnap && shopSnap.exists()) {
+            const sData = shopSnap.data();
+            activateShopDbIfNeeded(sData, sess.shopId);
+            const prof = {
+              uid: user.uid,
+              email: sData.adminEmail || sess.email || '',
+              phone: sData.adminPhone || sess.phone || '',
+              name: sData.shopName || 'Shop Admin',
+              role: 'shop_admin',
+              shopId: sess.shopId,
+              shopName: sData.shopName || sess.shopId
+            };
+            setUserProfile(prof);
+            return prof;
+          }
+        }
+      } catch (e) {}
+    }
+
     try {
       const userSnap = await getDoc(doc(defaultDb, 'users', user.uid));
       if (userSnap.exists()) {
@@ -51,11 +88,7 @@ export const AuthProvider = ({ children }) => {
         const shopId = data.shopId || 'main-shop';
         const shopSnap = await getDoc(doc(defaultDb, 'shops', shopId)).catch(() => null);
         if (shopSnap && shopSnap.exists()) {
-          const sData = shopSnap.data();
-          if (sData.dbMode === 'dedicated' && sData.dedicatedFirebaseConfig?.projectId) {
-            const bundle = getDedicatedTenantFirebase(sData.dedicatedFirebaseConfig, shopId);
-            switchActiveTenantDb(bundle.db, bundle.auth, shopId);
-          }
+          activateShopDbIfNeeded(shopSnap.data(), shopId);
         }
         const prof = { uid: user.uid, email: user.email, ...data, shopId };
         setUserProfile(prof);
@@ -86,16 +119,18 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const login = (email, password) => signInWithEmailAndPassword(defaultAuth, email, password);
+  const loginAnonymous = () => signInAnonymously(defaultAuth);
   const register = (email, password) => createUserWithEmailAndPassword(defaultAuth, email, password);
   const resetPassword = (email) => sendPasswordResetEmail(defaultAuth, email);
+  const changeOwnPassword = (newPassword) => {
+    if (!defaultAuth.currentUser) throw new Error('লগইন করা নেই');
+    return updatePassword(defaultAuth.currentUser, newPassword);
+  };
 
   const impersonateShop = (shop) => {
     if (!shop?.id && !shop?.shopId) return;
     const sId = shop.id || shop.shopId;
-    if (shop.dbMode === 'dedicated' && shop.dedicatedFirebaseConfig?.projectId) {
-      const bundle = getDedicatedTenantFirebase(shop.dedicatedFirebaseConfig, sId);
-      switchActiveTenantDb(bundle.db, bundle.auth, sId);
-    }
+    activateShopDbIfNeeded(shop, sId);
     setUserProfile((prev) => ({
       ...(prev || {}),
       role: 'shop_admin',
@@ -113,6 +148,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = async () => {
+    localStorage.removeItem(CLIENT_SESSION_KEY);
     resetActiveTenantDb();
     await signOut(defaultAuth);
     setUserProfile(null);
@@ -124,8 +160,11 @@ export const AuthProvider = ({ children }) => {
       userProfile,
       loading,
       login,
+      loginAnonymous,
       register,
       resetPassword,
+      changeOwnPassword,
+      loadProfile,
       logout,
       impersonateShop,
       stopImpersonation

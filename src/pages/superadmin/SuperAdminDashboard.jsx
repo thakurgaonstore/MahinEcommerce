@@ -44,7 +44,7 @@ import {
 } from 'react-icons/md';
 
 const SuperAdminDashboard = () => {
-  const { logout, impersonateShop, currentUser } = useAuth();
+  const { logout, impersonateShop, currentUser, changeOwnPassword } = useAuth();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'clients' | 'hybrid' | 'backup' | 'sms' | 'onboard' | 'global'
@@ -58,6 +58,7 @@ const SuperAdminDashboard = () => {
   const [shopNameInput, setShopNameInput] = useState('');
   const [customDomain, setCustomDomain] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
+  const [adminPhone, setAdminPhone] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [expiryDate, setExpiryDate] = useState('2027-12-31');
   const [initialSmsBalance, setInitialSmsBalance] = useState('100');
@@ -98,6 +99,8 @@ const SuperAdminDashboard = () => {
   const [landingFaviconUrl, setLandingFaviconUrl] = useState('');
   const [footerCreditText, setFooterCreditText] = useState('Powered by Mahin Ecommerce');
   const [footerCreditUrl, setFooterCreditUrl] = useState('https://mahinecommerce.pages.dev');
+  const [newSuperPass, setNewSuperPass] = useState('');
+  const [changingSuperPass, setChangingSuperPass] = useState(false);
 
   useEffect(() => {
     let globalSched = { frequency: 'weekly', dayOfWeek: 5, time: '00:00' };
@@ -210,6 +213,8 @@ const SuperAdminDashboard = () => {
         updatedAt: serverTimestamp()
       };
       if (adminEmail.trim()) payload.adminEmail = adminEmail.trim();
+      if (adminPhone.trim()) payload.adminPhone = adminPhone.trim();
+      if (adminPassword.trim()) payload.adminPassword = adminPassword.trim();
 
       await setDoc(doc(defaultDb, 'shops', cleanId), payload, { merge: true });
       toast.success(`ক্লায়েন্ট "${cleanId}" সফলভাবে যুক্ত হয়েছে!`);
@@ -217,6 +222,7 @@ const SuperAdminDashboard = () => {
       setShopNameInput('');
       setCustomDomain('');
       setAdminEmail('');
+      setAdminPhone('');
       setAdminPassword('');
       setFbConfigJson('');
       setActiveTab('clients');
@@ -233,6 +239,8 @@ const SuperAdminDashboard = () => {
       shopName: s.shopName || '',
       customDomain: s.customDomain || '',
       adminEmail: s.adminEmail || '',
+      adminPhone: s.adminPhone || '',
+      adminPassword: s.adminPassword || '',
       expiryDate: s.expiryDate || '2027-12-31',
       status: s.status || 'active',
       smsBalance: String(Number(s.smsBalance) || 0),
@@ -256,10 +264,11 @@ const SuperAdminDashboard = () => {
     }
     setSavingEdit(true);
     try {
-      await updateDoc(doc(defaultDb, 'shops', editingShop.id), {
+      const updatePayload = {
         shopName: editForm.shopName.trim(),
         customDomain: editForm.customDomain.trim().toLowerCase(),
         adminEmail: editForm.adminEmail.trim(),
+        adminPhone: editForm.adminPhone.trim(),
         expiryDate: editForm.expiryDate,
         status: editForm.status,
         smsBalance: Math.max(0, Number(editForm.smsBalance) || 0),
@@ -267,8 +276,12 @@ const SuperAdminDashboard = () => {
         dbMode: editForm.dbMode,
         dedicatedFirebaseConfig,
         updatedAt: serverTimestamp()
-      });
-      toast.success('শপের তথ্য আপডেট হয়েছে!');
+      };
+      if (editForm.adminPassword && editForm.adminPassword.trim().length >= 6) {
+        updatePayload.adminPassword = editForm.adminPassword.trim();
+      }
+      await updateDoc(doc(defaultDb, 'shops', editingShop.id), updatePayload);
+      toast.success('শপের তথ্য ও পাসওয়ার্ড আপডেট হয়েছে!');
       setEditingShop(null);
     } catch (err) {
       toast.error('আপডেট করতে সমস্যা হয়েছে');
@@ -293,13 +306,39 @@ const SuperAdminDashboard = () => {
     toast.success(nextStatus === 'active' ? 'শপ Active করা হয়েছে' : 'শপ Suspended করা হয়েছে');
   };
 
-  const handleSendResetLink = async (s) => {
-    if (!s.adminEmail) return toast.error('এই শপে কোনো এডমিন ইমেইল সেট করা নেই');
+  const handleDirectClientPasswordSet = async (s) => {
+    const newPass = window.prompt(`${s.shopName || s.id}-এর নতুন পাসওয়ার্ড দিন (কমপক্ষে ৬ অক্ষর):`, '');
+    if (newPass === null) return;
+    if (newPass.trim().length < 6) {
+      toast.error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে');
+      return;
+    }
     try {
-      await sendPasswordResetEmail(defaultAuth, s.adminEmail);
-      toast.success(`${s.adminEmail}-এ পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে!`);
+      await updateDoc(doc(defaultDb, 'shops', s.id), {
+        adminPassword: newPass.trim(),
+        updatedAt: serverTimestamp()
+      });
+      toast.success(`${s.shopName || s.id}-এর নতুন পাসওয়ার্ড সেট করা হয়েছে!`);
+    } catch {
+      toast.error('পাসওয়ার্ড পরিবর্তন করতে সমস্যা হয়েছে');
+    }
+  };
+
+  const handleChangeSuperAdminPassword = async (e) => {
+    e.preventDefault();
+    if (newSuperPass.trim().length < 6) {
+      toast.error('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে');
+      return;
+    }
+    setChangingSuperPass(true);
+    try {
+      await changeOwnPassword(newSuperPass.trim());
+      toast.success('সুপার এডমিন পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে!');
+      setNewSuperPass('');
     } catch (err) {
-      toast.error(err.message || 'রিসেট লিংক পাঠাতে সমস্যা হয়েছে');
+      toast.error(err.message || 'পাসওয়ার্ড পরিবর্তন করতে পুনরায় লগইন করে চেষ্টা করুন');
+    } finally {
+      setChangingSuperPass(false);
     }
   };
 
@@ -574,8 +613,8 @@ const SuperAdminDashboard = () => {
                               <button onClick={() => openEditModal(s)} style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #bfdbfe', background: '#eff6ff', color: '#2563eb', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                                 <MdEdit size={15} /> Edit
                               </button>
-                              <button onClick={() => handleSendResetLink(s)} style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                                <MdLockReset size={15} /> রিসেট লিংক
+                              <button onClick={() => handleDirectClientPasswordSet(s)} style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                <MdLockReset size={15} /> পাসওয়ার্ড
                               </button>
                               <button onClick={() => downloadShopBackupJson(s).then((f) => toast.success(`${f} ডাউনলোড হয়েছে`))} title="JSON ডাউনলোড" style={{ padding: '6px 9px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}>
                                 <MdDownload size={15} />
@@ -812,9 +851,10 @@ const SuperAdminDashboard = () => {
                 <input type="text" value={customDomain} onChange={(e) => setCustomDomain(e.target.value)} placeholder="Custom Domain (myshop.com)" style={{ padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
                 <input type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} style={{ padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', background: '#eff6ff', padding: '12px', borderRadius: '10px' }}>
-                <input type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} placeholder="Client Admin Email (/ecomerp)" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
-                <input type="password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} placeholder="Password (min 6 chars)" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', background: '#eff6ff', padding: '12px', borderRadius: '10px' }}>
+                <input type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} placeholder="Admin Email" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                <input type="tel" value={adminPhone} onChange={(e) => setAdminPhone(e.target.value)} placeholder="Admin Mobile (01...)" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                <input type="password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} placeholder="Password (min 6)" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
                 <div>
@@ -949,6 +989,25 @@ const SuperAdminDashboard = () => {
               <button type="submit" style={{ padding: '12px', borderRadius: '10px', border: 'none', background: '#059669', color: '#fff', fontWeight: '800', cursor: 'pointer' }}>গ্লোবাল সেটিংস সেভ করুন</button>
             </form>
           )}
+
+          {activeTab === 'global' && (
+            <form onSubmit={handleChangeSuperAdminPassword} style={{ maxWidth: '720px', background: '#fff', padding: '22px', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '18px' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '900' }}>🔐 সুপার এডমিন পাসওয়ার্ড পরিবর্তন</h3>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <input
+                  type="password"
+                  required
+                  value={newSuperPass}
+                  onChange={(e) => setNewSuperPass(e.target.value)}
+                  placeholder="নতুন পাসওয়ার্ড লিখুন (কমপক্ষে ৬ অক্ষর)"
+                  style={{ flex: '1 1 240px', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                />
+                <button type="submit" disabled={changingSuperPass} style={{ padding: '9px 18px', borderRadius: '8px', border: 'none', background: '#4f46e5', color: '#fff', fontWeight: '800', cursor: 'pointer' }}>
+                  {changingSuperPass ? 'পরিবর্তন হচ্ছে...' : 'পাসওয়ার্ড পরিবর্তন করুন'}
+                </button>
+              </div>
+            </form>
+          )}
         </main>
       </div>
 
@@ -959,7 +1018,11 @@ const SuperAdminDashboard = () => {
             <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '900' }}>শপ এডিট: {editingShop.id}</h3>
             <input type="text" required value={editForm.shopName} onChange={(e) => setEditForm({ ...editForm, shopName: e.target.value })} placeholder="দোকানের নাম" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
             <input type="text" value={editForm.customDomain} onChange={(e) => setEditForm({ ...editForm, customDomain: e.target.value })} placeholder="Custom Domain" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
-            <input type="email" value={editForm.adminEmail} onChange={(e) => setEditForm({ ...editForm, adminEmail: e.target.value })} placeholder="Admin Email" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <input type="email" value={editForm.adminEmail} onChange={(e) => setEditForm({ ...editForm, adminEmail: e.target.value })} placeholder="Admin Email" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+              <input type="tel" value={editForm.adminPhone} onChange={(e) => setEditForm({ ...editForm, adminPhone: e.target.value })} placeholder="Admin Mobile" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+            </div>
+            <input type="text" value={editForm.adminPassword} onChange={(e) => setEditForm({ ...editForm, adminPassword: e.target.value })} placeholder="ক্লায়েন্ট পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
               <div>
                 <label style={{ fontSize: '11px', fontWeight: '700' }}>মেয়াদ (Expiry Date)</label>

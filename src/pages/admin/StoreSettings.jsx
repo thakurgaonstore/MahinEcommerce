@@ -1,14 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../../firebase/config';
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { db, defaultDb } from '../../firebase/config';
 import { useAuth } from '../../context/AuthContext';
 import { uploadToCloudinary } from '../../utils/cloudinaryHelper';
 import { toast } from 'react-hot-toast';
 import { MdSettings, MdSave } from 'react-icons/md';
 
 const StoreSettings = () => {
-  const { userProfile } = useAuth();
+  const { userProfile, changeOwnPassword } = useAuth();
   const shopId = userProfile?.shopId || 'main-shop';
+
+  const [newPassword, setNewPassword] = useState('');
+  const [changingPass, setChangingPass] = useState(false);
 
   const [shopName, setShopName] = useState('');
   const [tagline, setTagline] = useState('');
@@ -72,6 +75,7 @@ const StoreSettings = () => {
   };
 
   return (
+    <>
     <form onSubmit={handleSave} style={{ maxWidth: '720px' }}>
       <h1 style={{ fontSize: '24px', fontWeight: '900', margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
         <MdSettings color="#2563eb" /> স্টোর ও Cloudinary সেটিংস
@@ -128,6 +132,41 @@ const StoreSettings = () => {
         </button>
       </div>
     </form>
+
+      <div style={{ maxWidth: '720px', marginTop: '18px', background: '#fff', padding: '20px', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
+        <h3 style={{ margin: '0 0 10px', fontSize: '16px', fontWeight: '800' }}>🔐 এডমিন পাসওয়ার্ড পরিবর্তন</h3>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <input
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="নতুন পাসওয়ার্ড লিখুন (কমপক্ষে ৬ অক্ষর)"
+            style={{ flex: '1 1 220px', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+          />
+          <button
+            type="button"
+            disabled={changingPass}
+            onClick={async () => {
+              if (newPassword.trim().length < 6) return toast.error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে');
+              setChangingPass(true);
+              try {
+                await updateDoc(doc(defaultDb, 'shops', shopId), { adminPassword: newPassword.trim(), updatedAt: serverTimestamp() });
+                try { await changeOwnPassword(newPassword.trim()); } catch {}
+                toast.success('পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে!');
+                setNewPassword('');
+              } catch {
+                toast.error('পাসওয়ার্ড পরিবর্তন করতে সমস্যা হয়েছে');
+              } finally {
+                setChangingPass(false);
+              }
+            }}
+            style={{ padding: '9px 18px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontWeight: '800', cursor: 'pointer' }}
+          >
+            {changingPass ? 'পরিবর্তন হচ্ছে...' : 'পাসওয়ার্ড পরিবর্তন করুন'}
+          </button>
+        </div>
+      </div>
+    </>
   );
 };
 
