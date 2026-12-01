@@ -7,7 +7,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { applySeoMeta } from '../../utils/seoHelper';
 import { optimizeCloudinaryUrl } from '../../utils/cloudinaryHelper';
 import StoreHeader from '../../components/store/StoreHeader';
-import { MdShoppingCart, MdFlashOn, MdVerified, MdLocalShipping, MdReplay, MdSecurity, MdCategory } from 'react-icons/md';
+import { MdShoppingCart, MdFlashOn, MdVerified, MdLocalShipping, MdReplay, MdSecurity, MdArrowDownward } from 'react-icons/md';
 
 const StorefrontHome = ({ shopConfig, basePath = '' }) => {
   const shopId = shopConfig?.shopId || 'main-shop';
@@ -20,6 +20,19 @@ const StorefrontHome = ({ shopConfig, basePath = '' }) => {
   const [selectedSubcategory, setSelectedSubcategory] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
   const [footerCredit, setFooterCredit] = useState({ text: 'Powered by Mahin Ecommerce', url: 'https://mahinecommerce.pages.dev' });
+  const [countdown, setCountdown] = useState({ h: '05', m: '42', s: '18' });
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const now = new Date();
+      const remSec = 24 * 3600 - (now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds());
+      const h = String(Math.floor(remSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((remSec % 3600) / 60)).padStart(2, '0');
+      const s = String(remSec % 60).padStart(2, '0');
+      setCountdown({ h, m, s });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     getDoc(doc(defaultDb, 'platform', 'landing')).then((s) => {
@@ -78,189 +91,178 @@ const StorefrontHome = ({ shopConfig, basePath = '' }) => {
     return true;
   });
 
-  const flashDeals = products.filter((p) => Number(p.discountPrice) > 0 && Number(p.discountPrice) < Number(p.price)).slice(0, 6);
+  const flashDeals = products.filter((p) => Number(p.discountPrice) > 0 && Number(p.discountPrice) < Number(p.price)).slice(0, 5);
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f4f6f9' }}>
-      <StoreHeader shopConfig={shopConfig} basePath={basePath} searchTerm={searchTerm} onSearchChange={setSearchTerm} />
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f5f6f8' }}>
+      <StoreHeader
+        shopConfig={shopConfig}
+        basePath={basePath}
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
+        categories={categories}
+        selectedCategory={selectedCategory}
+        onSelectCategory={(cat) => { setSelectedCategory(cat); setSelectedSubcategory('All'); }}
+      />
 
-      {/* Cartup-Style Hero + Category Sidebar */}
-      <section className="container" style={{ paddingTop: '14px', paddingBottom: '12px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px', alignItems: 'stretch' }}>
-          {/* Category Menu Card (Desktop-friendly) */}
-          {categories.length > 0 && (
-            <div style={{ background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '12px', maxWidth: '280px', display: typeof window !== 'undefined' && window.innerWidth < 768 ? 'none' : 'flex', flexDirection: 'column', gap: '4px' }}>
-              <div style={{ fontSize: '13px', fontWeight: '800', color: '#0f172a', padding: '4px 8px 8px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <MdCategory color="#f97316" /> ক্যাটাগরি সমূহ
-              </div>
-              <button
-                onClick={() => { setSelectedCategory('All'); setSelectedSubcategory('All'); }}
-                style={{ textAlign: 'left', padding: '7px 10px', borderRadius: '8px', border: 'none', background: selectedCategory === 'All' ? '#fff7ed' : 'transparent', color: selectedCategory === 'All' ? '#ea580c' : '#334155', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}
-              >
-                সকল পণ্য
-              </button>
-              {categories.slice(0, 9).map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => { setSelectedCategory(c.name); setSelectedSubcategory('All'); }}
-                  style={{ textAlign: 'left', padding: '7px 10px', borderRadius: '8px', border: 'none', background: selectedCategory === c.name ? '#fff7ed' : 'transparent', color: selectedCategory === c.name ? '#ea580c' : '#334155', fontWeight: selectedCategory === c.name ? '800' : '600', fontSize: '13px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between' }}
-                >
-                  <span>{c.name}</span>
-                  <span style={{ color: '#94a3b8', fontSize: '11px' }}>›</span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Hero Banner */}
-          <div style={{
-            flex: 1,
-            gridColumn: categories.length > 0 && typeof window !== 'undefined' && window.innerWidth >= 768 ? 'span 2' : 'auto',
-            background: 'linear-gradient(135deg, #f97316 0%, #ea580c 45%, #1e3a8a 100%)',
-            borderRadius: '16px',
-            padding: '28px 24px',
-            color: '#ffffff',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '16px',
-            boxShadow: '0 10px 26px rgba(234, 88, 12, 0.2)'
-          }}>
-            <div style={{ maxWidth: '520px' }}>
-              <span style={{ display: 'inline-block', background: 'rgba(255,255,255,0.2)', padding: '4px 12px', borderRadius: '999px', fontSize: '11.5px', fontWeight: '800', marginBottom: '10px' }}>
-                🔥 সেরা অফার ও দ্রুত ডেলিভারি
-              </span>
-              <h1 style={{ margin: '0 0 8px', fontSize: 'clamp(22px, 3.6vw, 34px)', fontWeight: '900', lineHeight: 1.2 }}>
-                {shopConfig?.heroTitle || `${shopConfig?.shopName || 'আমাদের স্টোরে'} স্বাগতম`}
-              </h1>
-              <p style={{ margin: 0, fontSize: '14px', color: '#ffedd5', lineHeight: 1.5 }}>
-                {shopConfig?.heroSubtitle || 'সেরা মানের পণ্য, সহজ অর্ডার এবং বিকাশ, নগদ, SSLCommerz ও BanglaQR পেমেন্ট সুবিধা।'}
-              </p>
-            </div>
-            {shopConfig?.bannerUrl && (
-              <img src={optimizeCloudinaryUrl(shopConfig.bannerUrl, 500)} alt="Banner" style={{ maxHeight: '170px', borderRadius: '12px', objectFit: 'cover', boxShadow: '0 8px 20px rgba(0,0,0,0.2)' }} />
-            )}
+      {/* Full-Width Cartup-Style Hero Banner */}
+      <section className="container" style={{ paddingTop: '14px' }}>
+        <div style={{
+          width: '100%',
+          background: shopConfig?.bannerUrl
+            ? `linear-gradient(90deg, rgba(15,23,42,0.82) 0%, rgba(15,23,42,0.35) 100%), url(${optimizeCloudinaryUrl(shopConfig.bannerUrl, 1200)}) center/cover no-repeat`
+            : 'linear-gradient(120deg, #be185d 0%, #db2777 40%, #0284c7 100%)',
+          borderRadius: '16px',
+          padding: '34px 28px',
+          color: '#ffffff',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '18px',
+          minHeight: '210px',
+          boxShadow: '0 8px 24px rgba(15, 23, 42, 0.1)'
+        }}>
+          <div style={{ maxWidth: '580px' }}>
+            <span style={{ display: 'inline-block', background: 'rgba(255,255,255,0.2)', padding: '4px 12px', borderRadius: '999px', fontSize: '12px', fontWeight: '800', marginBottom: '10px' }}>
+              🎉 সেরা অফার • সারাদেশে ক্যাশ অন ডেলিভারি
+            </span>
+            <h1 style={{ margin: '0 0 8px', fontSize: 'clamp(22px, 3.8vw, 38px)', fontWeight: '900', lineHeight: 1.18 }}>
+              {shopConfig?.heroTitle || `${shopConfig?.shopName || 'আমাদের স্টোরে'} স্বাগতম`}
+            </h1>
+            <p style={{ margin: 0, fontSize: '14.5px', color: '#f1f5f9', lineHeight: 1.5 }}>
+              {shopConfig?.heroSubtitle || 'সেরা মানের পণ্য, আকর্ষণীয় ছাড় এবং বিকাশ, নগদ, SSLCommerz ও BanglaQR পেমেন্ট সুবিধা।'}
+            </p>
           </div>
+          <a
+            href="#all-products"
+            style={{ padding: '11px 22px', borderRadius: '999px', background: '#ffffff', color: '#0f172a', fontWeight: '800', fontSize: '13.5px', boxShadow: '0 6px 18px rgba(0,0,0,0.18)' }}
+          >
+            এখনই কিনুন →
+          </a>
         </div>
 
-        {/* 4 Trust Badges Strip */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: '10px', marginTop: '12px' }}>
+        {/* Cartup-Style 4 Feature Chips Row */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px', marginTop: '12px' }}>
           {[
-            { icon: <MdVerified size={18} color="#059669" />, text: '১০০% অরিজিনাল পণ্য' },
-            { icon: <MdLocalShipping size={18} color="#2563eb" />, text: '৬৪ জেলায় ডেলিভারি' },
-            { icon: <MdReplay size={18} color="#f97316" />, text: 'সহজ রিটার্ন সুবিধা' },
-            { icon: <MdSecurity size={18} color="#7c3aed" />, text: 'নিরাপদ অনলাইন পেমেন্ট' }
+            { icon: <MdVerified size={20} color="#0284c7" />, title: '১০০% অরিজিনাল', sub: 'যাচাইকৃত পণ্য' },
+            { icon: <MdLocalShipping size={20} color="#db2777" />, title: '৬৪ জেলায় ডেলিভারি', sub: 'দ্রুত হোম ডেলিভারি' },
+            { icon: <MdReplay size={20} color="#ea580c" />, title: 'সহজ রিটার্ন', sub: '৭ দিনের রিটার্ন সুবিধা' },
+            { icon: <MdSecurity size={20} color="#059669" />, title: 'নিরাপদ পেমেন্ট', sub: 'COD ও অনলাইন পেমেন্ট' }
           ].map((b, i) => (
-            <div key={i} style={{ background: '#ffffff', borderRadius: '10px', padding: '10px 12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', fontWeight: '700', color: '#334155' }}>
+            <div key={i} style={{ background: '#ffffff', borderRadius: '12px', padding: '11px 14px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '10px' }}>
               {b.icon}
-              <span>{b.text}</span>
+              <div>
+                <div style={{ fontSize: '12.5px', fontWeight: '800', color: '#0f172a' }}>{b.title}</div>
+                <div style={{ fontSize: '11px', color: '#64748b' }}>{b.sub}</div>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Mobile-friendly Category & Subcategory Pills */}
-      <section className="container" style={{ paddingTop: '6px', paddingBottom: '8px' }}>
-        <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '6px' }}>
-          <button
-            onClick={() => { setSelectedCategory('All'); setSelectedSubcategory('All'); }}
-            style={{
-              padding: '7px 16px',
-              borderRadius: '999px',
-              border: 'none',
-              background: selectedCategory === 'All' ? '#f97316' : '#ffffff',
-              color: selectedCategory === 'All' ? '#fff' : '#334155',
-              fontWeight: '700',
-              fontSize: '12.5px',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.06)'
-            }}
-          >
-            সকল পণ্য
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => { setSelectedCategory(cat.name); setSelectedSubcategory('All'); }}
-              style={{
-                padding: '7px 16px',
-                borderRadius: '999px',
-                border: 'none',
-                background: selectedCategory === cat.name ? '#f97316' : '#ffffff',
-                color: selectedCategory === cat.name ? '#fff' : '#334155',
-                fontWeight: '700',
-                fontSize: '12.5px',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.06)'
-              }}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
-
-        {subcategories.length > 0 && (
-          <div style={{ display: 'flex', gap: '6px', marginTop: '6px', flexWrap: 'wrap' }}>
+      {/* Subcategory Pills when a category is selected */}
+      {subcategories.length > 0 && (
+        <section className="container" style={{ paddingTop: '12px' }}>
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             <button
               onClick={() => setSelectedSubcategory('All')}
-              style={{ padding: '4px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', background: selectedSubcategory === 'All' ? '#0f172a' : '#fff', color: selectedSubcategory === 'All' ? '#fff' : '#475569', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
+              style={{ padding: '5px 14px', borderRadius: '999px', border: '1px solid #cbd5e1', background: selectedSubcategory === 'All' ? '#db2777' : '#fff', color: selectedSubcategory === 'All' ? '#fff' : '#334155', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
             >
-              সব সাব-ক্যাটাগরি
+              সব {selectedCategory}
             </button>
             {subcategories.map((sub) => (
               <button
                 key={sub}
                 onClick={() => setSelectedSubcategory(sub)}
-                style={{ padding: '4px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', background: selectedSubcategory === sub ? '#0f172a' : '#fff', color: selectedSubcategory === sub ? '#fff' : '#475569', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
+                style={{ padding: '5px 14px', borderRadius: '999px', border: '1px solid #cbd5e1', background: selectedSubcategory === sub ? '#db2777' : '#fff', color: selectedSubcategory === sub ? '#fff' : '#334155', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
               >
                 {sub}
               </button>
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
-      {/* Main Product Grid */}
-      <main className="container" style={{ flex: 1, paddingTop: '10px', paddingBottom: '48px' }}>
+      {/* Cartup-Style Flash Sale Strip */}
+      <main className="container" style={{ flex: 1, paddingTop: '16px', paddingBottom: '48px' }}>
         {flashDeals.length > 0 && selectedCategory === 'All' && !searchTerm && (
-          <div style={{ marginBottom: '22px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '900', color: '#0f172a' }}>⚡ ফ্ল্যাশ ডিলস & অফার</h2>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(165px, 1fr))', gap: '12px' }}>
+          <section style={{ background: 'linear-gradient(135deg, #ecfeff 0%, #f0f9ff 100%)', borderRadius: '16px', padding: '16px', border: '1px solid #bae6fd', marginBottom: '22px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: '12px', alignItems: 'stretch' }}>
+              {/* Left Flash Sale Timer Card */}
+              <div style={{ background: '#ffffff', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', border: '1px solid #bae6fd' }}>
+                <div style={{ fontSize: '20px', fontWeight: '900', color: '#0284c7', letterSpacing: '-0.5px' }}>⚡ FLASH SALE</div>
+                <div style={{ fontSize: '11px', fontWeight: '700', color: '#db2777', margin: '4px 0 10px' }}>সীমিত সময়ের অফার</div>
+                <div style={{ display: 'flex', gap: '5px', alignItems: 'center', fontWeight: '900', fontSize: '14px' }}>
+                  <span style={{ background: '#0f172a', color: '#fff', padding: '4px 7px', borderRadius: '6px' }}>{countdown.h}</span>:
+                  <span style={{ background: '#0f172a', color: '#fff', padding: '4px 7px', borderRadius: '6px' }}>{countdown.m}</span>:
+                  <span style={{ background: '#0f172a', color: '#fff', padding: '4px 7px', borderRadius: '6px' }}>{countdown.s}</span>
+                </div>
+              </div>
+
               {flashDeals.map((p) => {
                 const offPct = Math.round(((Number(p.price) - Number(p.discountPrice)) / Number(p.price)) * 100);
                 const img = optimizeCloudinaryUrl(p.images?.[0] || p.imageUrl || 'https://via.placeholder.com/300?text=Product', 400);
                 return (
-                  <Link key={`flash-${p.id}`} to={`${basePath}/product/${p.slug || p.id}`} style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #fed7aa', overflow: 'hidden', display: 'block' }}>
-                    <div style={{ position: 'relative', height: '145px', background: '#f8fafc' }}>
-                      <img src={img} alt={p.name} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      <span style={{ position: 'absolute', top: '6px', left: '6px', background: '#ea580c', color: '#fff', fontSize: '10px', fontWeight: '800', padding: '2px 7px', borderRadius: '6px' }}>
+                  <Link key={`flash-${p.id}`} to={`${basePath}/product/${p.slug || p.id}`} style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                    <div style={{ position: 'relative', height: '145px', background: '#fff', padding: '8px' }}>
+                      <img src={img} alt={p.name} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                      <span style={{ position: 'absolute', top: '8px', left: '8px', background: '#db2777', color: '#fff', fontSize: '10.5px', fontWeight: '800', padding: '2px 7px', borderRadius: '6px' }}>
                         -{offPct}%
                       </span>
                     </div>
-                    <div style={{ padding: '10px' }}>
+                    <div style={{ padding: '8px 10px 10px' }}>
                       <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginTop: '4px' }}>
-                        <span style={{ fontSize: '15px', fontWeight: '900', color: '#ea580c' }}>{formatCurrency(p.discountPrice)}</span>
+                        <span style={{ fontSize: '15px', fontWeight: '900', color: '#db2777' }}>{formatCurrency(p.discountPrice)}</span>
                         <span style={{ fontSize: '11px', color: '#94a3b8', textDecoration: 'line-through' }}>{formatCurrency(p.price)}</span>
+                      </div>
+                      <div style={{ height: '4px', background: '#e2e8f0', borderRadius: '4px', marginTop: '6px', overflow: 'hidden' }}>
+                        <div style={{ width: '65%', height: '100%', background: '#0f172a' }} />
                       </div>
                     </div>
                   </Link>
                 );
               })}
             </div>
-          </div>
+          </section>
         )}
 
-        <h2 style={{ margin: '0 0 12px', fontSize: '18px', fontWeight: '900', color: '#0f172a' }}>
+        {/* Recommended Categories Circular Chips (Cartup style) */}
+        {categories.length > 0 && selectedCategory === 'All' && !searchTerm && (
+          <section style={{ marginBottom: '22px' }}>
+            <h2 style={{ margin: '0 0 12px', fontSize: '18px', fontWeight: '900', color: '#0f172a' }}>পছন্দের ক্যাটাগরি সমূহ</h2>
+            <div style={{ display: 'flex', gap: '16px', overflowX: 'auto', paddingBottom: '6px' }}>
+              {categories.map((c) => {
+                const catProd = products.find((p) => p.category === c.name && (p.images?.[0] || p.imageUrl));
+                const catImg = catProd ? optimizeCloudinaryUrl(catProd.images?.[0] || catProd.imageUrl, 200) : '';
+                return (
+                  <button
+                    key={c.id}
+                    onClick={() => { setSelectedCategory(c.name); setSelectedSubcategory('All'); }}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', minWidth: '86px' }}
+                  >
+                    <div style={{ width: '74px', height: '74px', borderRadius: '50%', background: '#ffffff', border: '2px solid #e2e8f0', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                      {catImg ? (
+                        <img src={catImg} alt={c.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      ) : (
+                        <span style={{ fontSize: '24px' }}>🛍️</span>
+                      )}
+                    </div>
+                    <span style={{ fontSize: '12px', fontWeight: '700', color: '#0f172a' }}>{c.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* All Products Grid */}
+        <h2 id="all-products" style={{ margin: '0 0 12px', fontSize: '18px', fontWeight: '900', color: '#0f172a' }}>
           {selectedCategory === 'All' ? 'সকল পণ্য' : selectedCategory} ({filteredProducts.length})
         </h2>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: '14px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '14px' }}>
           {filteredProducts.map((p) => {
             const hasDiscount = Number(p.discountPrice) > 0 && Number(p.discountPrice) < Number(p.price);
             const activePrice = hasDiscount ? p.discountPrice : p.price;
@@ -268,39 +270,44 @@ const StorefrontHome = ({ shopConfig, basePath = '' }) => {
             const img = optimizeCloudinaryUrl(p.images?.[0] || p.imageUrl || 'https://via.placeholder.com/300?text=Product', 450);
 
             return (
-              <div key={p.id} style={{ background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(15,23,42,0.03)' }}>
+              <div key={p.id} style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxShadow: '0 2px 6px rgba(15,23,42,0.03)' }}>
                 <Link to={`${basePath}/product/${p.slug || p.id}`} style={{ display: 'block' }}>
-                  <div style={{ position: 'relative', height: '175px', background: '#f8fafc', overflow: 'hidden' }}>
-                    <img src={img} alt={p.name} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <div style={{ position: 'relative', height: '175px', background: '#ffffff', padding: '10px' }}>
+                    <img src={img} alt={p.name} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                     {hasDiscount && (
-                      <span style={{ position: 'absolute', top: '8px', left: '8px', background: '#dc2626', color: '#fff', fontSize: '10.5px', fontWeight: '800', padding: '2px 7px', borderRadius: '6px' }}>
+                      <span style={{ position: 'absolute', top: '8px', left: '8px', background: '#db2777', color: '#fff', fontSize: '10px', fontWeight: '800', padding: '2px 7px', borderRadius: '6px' }}>
                         -{offPct}% OFF
                       </span>
                     )}
                   </div>
-                  <div style={{ padding: '10px 12px 4px' }}>
-                    <div style={{ fontSize: '10.5px', color: '#64748b', fontWeight: '600' }}>
-                      {p.category || 'General'}{p.subcategory ? ` › ${p.subcategory}` : ''}
+                  <div style={{ padding: '4px 12px 6px' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', background: '#0f172a', color: '#fff', fontSize: '9.5px', fontWeight: '800', padding: '1px 6px', borderRadius: '4px', marginBottom: '4px' }}>
+                      ✓ Verified
                     </div>
-                    <h3 style={{ margin: '3px 0 6px', fontSize: '13.5px', fontWeight: '800', color: '#0f172a', lineHeight: 1.3 }}>{p.name}</h3>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '7px' }}>
-                      <span style={{ fontSize: '15.5px', fontWeight: '900', color: '#ea580c' }}>{formatCurrency(activePrice)}</span>
+                    <h3 style={{ margin: '2px 0 4px', fontSize: '13.5px', fontWeight: '700', color: '#0f172a', lineHeight: 1.3 }}>{p.name}</h3>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                      {hasDiscount && (
+                        <span style={{ fontSize: '11px', color: '#db2777', fontWeight: '800', display: 'inline-flex', alignItems: 'center' }}>
+                          <MdArrowDownward size={11} />{offPct}%
+                        </span>
+                      )}
                       {hasDiscount && (
                         <span style={{ fontSize: '11.5px', color: '#94a3b8', textDecoration: 'line-through' }}>{formatCurrency(p.price)}</span>
                       )}
+                      <span style={{ fontSize: '15.5px', fontWeight: '900', color: '#0f172a' }}>{formatCurrency(activePrice)}</span>
                     </div>
                   </div>
                 </Link>
                 <div style={{ padding: '8px 10px 10px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
                   <button
                     onClick={() => addToCart(p, 1)}
-                    style={{ padding: '7px', borderRadius: '8px', border: '1px solid #2563eb', background: '#eff6ff', color: '#2563eb', fontWeight: '700', fontSize: '11.5px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3px' }}
+                    style={{ padding: '8px', borderRadius: '8px', border: 'none', background: '#cffafe', color: '#0e7490', fontWeight: '800', fontSize: '11.5px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3px' }}
                   >
-                    <MdShoppingCart size={14} /> কার্ট
+                    <MdShoppingCart size={14} /> Add to Cart
                   </button>
                   <button
                     onClick={() => { addToCart(p, 1); setIsCartOpen(false); navigate(`${basePath}/checkout`); }}
-                    style={{ padding: '7px', borderRadius: '8px', border: 'none', background: '#f97316', color: '#ffffff', fontWeight: '800', fontSize: '11.5px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3px' }}
+                    style={{ padding: '8px', borderRadius: '8px', border: 'none', background: '#db2777', color: '#ffffff', fontWeight: '800', fontSize: '11.5px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3px' }}
                   >
                     <MdFlashOn size={14} /> অর্ডার
                   </button>
